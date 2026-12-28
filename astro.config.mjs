@@ -1,7 +1,7 @@
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 import * as fs from "fs";
-import rehypeMermaid from "rehype-mermaid";
+import astroMermaid from "./src/plugins/astro-mermaid.js";
 import starlightBlog from "starlight-blog";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -77,6 +77,7 @@ function transformSiteStructureToSidebar(siteStructure) {
   if (siteStructure.tooling.linterRules?.length > 0) {
     toolingItems.push({
       label: "Protobuf Linter",
+      collapsed: true,
       items: [
         "tooling/linter",
         {
@@ -94,6 +95,7 @@ function transformSiteStructureToSidebar(siteStructure) {
   if (siteStructure.tooling.openAPILinterRules?.length > 0) {
     toolingItems.push({
       label: "OpenAPI Linter",
+      collapsed: true,
       items: [
         "tooling/openapi-linter",
         {
@@ -131,11 +133,8 @@ export default defineConfig({
   site: "https://aep.dev",
   redirects: redirects,
 
-  markdown: {
-    rehypePlugins: [[rehypeMermaid, { dark: true }]],
-  },
-
   integrations: [
+    astroMermaid(),
     starlight({
       title: "AEP",
       customCss: [
