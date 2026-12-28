@@ -1,0 +1,398 @@
+---
+/**
+ * DiffViewer component - displays side-by-side or unified diff view
+ */
+import { getDiffSummary, type DiffLine } from "../utils/diff";
+import { highlightMarkdownLine } from "../utils/highlight";
+
+interface Props {
+  diffLines: DiffLine[];
+  oldLabel?: string;
+  newLabel?: string;
+  viewMode?: "side-by-side" | "unified";
+}
+
+const {
+  diffLines,
+  oldLabel = "Original",
+  newLabel = "Modified",
+  viewMode = "side-by-side",
+} = Astro.props;
+
+const stats = getDiffSummary(diffLines);
+---
+
+<div class="diff-viewer not-content" data-diff-viewer>
+  <div class="diff-header">
+    <div class="diff-stats">
+      <span class="stat-additions" data-diff-additions>+{stats.additions}</span>
+      <span class="stat-deletions" data-diff-deletions>-{stats.deletions}</span>
+    </div>
+    <div class="diff-labels">
+      <span class="label-old" data-diff-old-label>{oldLabel}</span>
+      <span class="label-arrow">→</span>
+      <span class="label-new" data-diff-new-label>{newLabel}</span>
+    </div>
+  </div>
+
+  {
+    viewMode === "side-by-side" ? (
+      <div class="diff-content side-by-side" data-diff-body>
+        <div class="diff-row diff-row-header">
+          <div class="column-header old-header" data-diff-old-header>
+            {oldLabel}
+          </div>
+          <div class="column-header new-header" data-diff-new-header>
+            {newLabel}
+          </div>
+        </div>
+        <div class="diff-rows" data-diff-rows>
+          {diffLines.map((line) => {
+            const leftClass =
+              line.type === "added" ? "empty" : line.type;
+            const rightClass =
+              line.type === "removed" ? "empty" : line.type;
+
+            return (
+              <div class="diff-row">
+                <div
+                  class={`diff-cell old-cell ${leftClass}`}
+                  data-line-num={line.oldLineNum}
+                >
+                  <span class="line-number">{line.oldLineNum ?? ""}</span>
+                  <span
+                    class="line-content"
+                    set:html={
+                      line.type !== "added"
+                        ? highlightMarkdownLine(line.oldContent ?? "")
+                        : ""
+                    }
+                  />
+                </div>
+                <div
+                  class={`diff-cell new-cell ${rightClass}`}
+                  data-line-num={line.newLineNum}
+                >
+                  <span class="line-number">{line.newLineNum ?? ""}</span>
+                  <span
+                    class="line-content"
+                    set:html={
+                      line.type !== "removed"
+                        ? highlightMarkdownLine(line.newContent ?? "")
+                        : ""
+                    }
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    ) : (
+      <div class="diff-content unified" data-diff-body>
+        {diffLines.map((line) => (
+          <div class={`diff-line ${line.type}`}>
+            <span class="line-numbers">
+              <span class="old-num">{line.oldLineNum ?? ""}</span>
+              <span class="new-num">{line.newLineNum ?? ""}</span>
+            </span>
+            <span class="line-prefix">
+              {line.type === "added" ? "+" : line.type === "removed" ? "-" : " "}
+            </span>
+            <span
+              class="line-content"
+              set:html={highlightMarkdownLine(
+                (line.type === "removed" ? line.oldContent : line.newContent) ??
+                  "",
+              )}
+            />
+          </div>
+        ))}
+      </div>
+    )
+  }
+</div>
+
+<style is:global>
+  .diff-viewer {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    overflow: hidden;
+    font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
+    font-size: 0.875rem;
+    background: var(--sl-color-gray-6);
+  }
+
+  .diff-viewer .diff-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    background: var(--sl-color-gray-5);
+    border-bottom: 1px solid var(--sl-color-gray-4);
+  }
+
+  .diff-viewer .diff-stats {
+    display: flex;
+    gap: 1rem;
+    font-weight: 600;
+  }
+
+  .diff-viewer .stat-additions {
+    color: #22863a;
+  }
+
+  .diff-viewer .stat-deletions {
+    color: #cb2431;
+  }
+
+  :root[data-theme="dark"] .diff-viewer .stat-additions {
+    color: #56d364;
+  }
+
+  :root[data-theme="dark"] .diff-viewer .stat-deletions {
+    color: #f85149;
+  }
+
+  .diff-viewer .diff-labels {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-2);
+  }
+
+  .diff-viewer .label-arrow {
+    opacity: 0.5;
+  }
+
+  .diff-viewer .label-new {
+    font-weight: 600;
+  }
+
+  /* Side-by-side paired row layout */
+  .diff-viewer .diff-content.side-by-side {
+    width: 100%;
+  }
+
+  .diff-viewer .diff-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    margin: 0;
+  }
+
+  .diff-viewer .diff-row-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .diff-viewer .column-header {
+    padding: 0.5rem 1rem;
+    margin: 0;
+    background: var(--sl-color-gray-5);
+    border-bottom: 1px solid var(--sl-color-gray-4);
+    font-weight: 600;
+    font-size: 0.8rem;
+  }
+
+  .diff-viewer .old-header,
+  .diff-viewer .old-cell {
+    border-right: 1px solid var(--sl-color-gray-4);
+  }
+
+  .diff-viewer .diff-cell,
+  .diff-viewer .diff-line {
+    display: flex;
+    margin: 0;
+    min-height: 1.5rem;
+    line-height: 1.5rem;
+    min-width: 0;
+  }
+
+  .diff-viewer .diff-cell.unchanged,
+  .diff-viewer .diff-line.unchanged {
+    background: var(--sl-color-gray-6);
+  }
+
+  .diff-viewer .diff-cell.added,
+  .diff-viewer .diff-line.added {
+    background: #e6ffed;
+  }
+
+  .diff-viewer .diff-cell.removed,
+  .diff-viewer .diff-line.removed {
+    background: #ffeef0;
+  }
+
+  .diff-viewer .diff-cell.empty {
+    background: var(--sl-color-gray-5);
+    opacity: 0.45;
+  }
+
+  :root[data-theme="dark"] .diff-viewer .diff-cell.added,
+  :root[data-theme="dark"] .diff-viewer .diff-line.added {
+    background: #0d4317;
+  }
+
+  :root[data-theme="dark"] .diff-viewer .diff-cell.removed,
+  :root[data-theme="dark"] .diff-viewer .diff-line.removed {
+    background: #3d0915;
+  }
+
+  :root[data-theme="dark"] .diff-viewer .diff-cell.unchanged,
+  :root[data-theme="dark"] .diff-viewer .diff-line.unchanged {
+    background: var(--sl-color-gray-6);
+  }
+
+  :root[data-theme="dark"] .diff-viewer .diff-cell.empty {
+    background: var(--sl-color-gray-5);
+    opacity: 0.35;
+  }
+
+  /* Unified view */
+  .diff-viewer .diff-content.unified {
+    overflow-x: auto;
+  }
+
+  .diff-viewer .line-number,
+  .diff-viewer .line-numbers {
+    display: inline-block;
+    min-width: 3rem;
+    padding: 0 0.5rem;
+    text-align: right;
+    color: var(--sl-color-gray-3);
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .diff-viewer .line-numbers {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .diff-viewer .old-num,
+  .diff-viewer .new-num {
+    display: inline-block;
+    min-width: 2.5rem;
+  }
+
+  .diff-viewer .line-prefix {
+    display: inline-block;
+    width: 1.5rem;
+    text-align: center;
+    flex-shrink: 0;
+    font-weight: bold;
+  }
+
+  .diff-viewer .diff-line.added .line-prefix {
+    color: #22863a;
+  }
+
+  .diff-viewer .diff-line.removed .line-prefix {
+    color: #cb2431;
+  }
+
+  .diff-viewer .line-content {
+    padding: 0 0.5rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Markdown/MDX syntax highlighting */
+  .diff-viewer .hl-heading {
+    color: #0550ae;
+    font-weight: 700;
+  }
+
+  .diff-viewer .hl-code {
+    color: #953800;
+    background: rgba(175, 184, 193, 0.2);
+    border-radius: 0.2rem;
+    padding: 0 0.15rem;
+  }
+
+  .diff-viewer .hl-fence {
+    color: #6e7781;
+    font-style: italic;
+  }
+
+  .diff-viewer .hl-blockquote {
+    color: #57606a;
+    font-style: italic;
+  }
+
+  .diff-viewer .hl-keyword {
+    color: #cf222e;
+    font-weight: 600;
+  }
+
+  .diff-viewer .hl-list {
+    color: #0550ae;
+    font-weight: 700;
+  }
+
+  .diff-viewer .hl-link-text {
+    color: #0969da;
+  }
+
+  .diff-viewer .hl-link-url {
+    color: #6e7781;
+  }
+
+  .diff-viewer .hl-bold {
+    font-weight: 700;
+  }
+
+  .diff-viewer .hl-tag {
+    color: #116329;
+  }
+
+  :root[data-theme="dark"] .diff-viewer .hl-heading {
+    color: #79c0ff;
+  }
+
+  :root[data-theme="dark"] .diff-viewer .hl-code {
+    color: #ffa657;
+    background: rgba(110, 118, 129, 0.25);
+  }
+
+  :root[data-theme="dark"] .diff-viewer .hl-fence,
+  :root[data-theme="dark"] .diff-viewer .hl-blockquote,
+  :root[data-theme="dark"] .diff-viewer .hl-link-url {
+    color: #8b949e;
+  }
+
+  :root[data-theme="dark"] .diff-viewer .hl-keyword {
+    color: #ff7b72;
+  }
+
+  :root[data-theme="dark"] .diff-viewer .hl-list,
+  :root[data-theme="dark"] .diff-viewer .hl-link-text {
+    color: #79c0ff;
+  }
+
+  :root[data-theme="dark"] .diff-viewer .hl-tag {
+    color: #7ee787;
+  }
+
+  /* Scrollbar styling */
+  .diff-viewer .diff-content::-webkit-scrollbar {
+    height: 8px;
+  }
+
+  .diff-viewer .diff-content::-webkit-scrollbar-track {
+    background: var(--sl-color-gray-5);
+  }
+
+  .diff-viewer .diff-content::-webkit-scrollbar-thumb {
+    background: var(--sl-color-gray-3);
+    border-radius: 4px;
+  }
+
+  .diff-viewer .diff-content::-webkit-scrollbar-thumb:hover {
+    background: var(--sl-color-gray-2);
+  }
+</style>

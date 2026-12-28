@@ -62,8 +62,8 @@ export function isVersionedPage(path: string): boolean {
   const segments = path.split("/").filter(Boolean);
   const lastSegment = segments[segments.length - 1];
 
-  // Don't show version selector on tooling pages
-  if (segments.includes("tooling")) {
+  // Don't show version selector on tooling or diff pages
+  if (segments.includes("tooling") || segments.includes("diff")) {
     return false;
   }
 
