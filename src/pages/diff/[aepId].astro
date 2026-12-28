@@ -1,86 +1,92 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import DiffViewer from "../../components/DiffViewer.astro";
-import { getAEPContent, getAEPEditions } from "../../utils/aep-content";
+import {
+  getAEPContent,
+  getAEPEditions,
+  getAllComparableAEPIds,
+  type Edition,
+} from "../../utils/aep-content";
 import { computeDiff } from "../../utils/diff";
-import * as fs from "fs";
+import editionsConfig from "../../../aep-editions.json";
 
-interface Edition {
-  name: string;
-  folder: string;
+export async function getStaticPaths() {
+  const comparableAepIds = await getAllComparableAEPIds(
+    editionsConfig.editions,
+  );
+
+  const paths = [];
+  for (const aepId of comparableAepIds) {
+    const availableEditions = await getAEPEditions(
+      aepId,
+      editionsConfig.editions,
+    );
+    if (availableEditions.length >= 2) {
+      paths.push({
+        params: { aepId },
+        props: { availableEditions },
+      });
+    }
+  }
+
+  return paths;
 }
 
-interface EditionsConfig {
-  editions: Edition[];
+interface Props {
+  availableEditions: Edition[];
 }
-
-// Load editions config
-const editionsConfigPath = "aep-editions.json";
-const editionsConfig: EditionsConfig = JSON.parse(
-  fs.readFileSync(editionsConfigPath, "utf-8")
-);
 
 const { aepId } = Astro.params;
+const { availableEditions } = Astro.props;
 
-// Get query parameters for editions to compare
-const url = new URL(Astro.request.url);
-const fromEditionName = url.searchParams.get("from");
-const toEditionName = url.searchParams.get("to");
+// Default comparison: compare the oldest available edition to the latest edition
+const toEd =
+  availableEditions.find((e) => e.folder === ".") || availableEditions[0];
+const fromEd =
+  availableEditions[availableEditions.length - 1].name !== toEd.name
+    ? availableEditions[availableEditions.length - 1]
+    : availableEditions[0];
 
-// Find editions
-const fromEdition = fromEditionName
-  ? editionsConfig.editions.find((e) => e.name === fromEditionName)
-  : null;
-const toEdition = toEditionName
-  ? editionsConfig.editions.find((e) => e.name === toEditionName)
-  : null;
+// Fetch content for all available editions so static builds can switch editions client-side
+const editionData: Record<
+  string,
+  { name: string; folder: string; title: string; body: string }
+> = {};
 
-// Get available editions for this AEP
-const availableEditions = await getAEPEditions(aepId!, editionsConfig.editions);
-
-// If no editions specified, use the first two available editions
-let fromEd = fromEdition;
-let toEd = toEdition;
-
-if (!fromEd && availableEditions.length > 0) {
-  // Default: compare oldest to newest
-  fromEd = availableEditions[availableEditions.length - 1];
+for (const edition of availableEditions) {
+  const content = await getAEPContent(aepId!, edition);
+  if (content) {
+    editionData[edition.name] = {
+      name: edition.name,
+      folder: edition.folder,
+      title: content.frontmatter.title || `AEP-${aepId}`,
+      body: content.body,
+    };
+  }
 }
 
-if (!toEd && availableEditions.length > 0) {
-  // Default: compare to latest (folder === ".")
-  toEd = availableEditions.find((e) => e.folder === ".") || availableEditions[0];
-}
+const fromContent = editionData[fromEd.name];
+const toContent = editionData[toEd.name];
 
-// Validation
-if (!fromEd || !toEd) {
+if (!fromContent || !toContent) {
   throw new Error(
-    `Cannot compare editions. Available editions for AEP ${aepId}: ${availableEditions.map((e) => e.name).join(", ")}`
+    `Cannot compare editions for AEP ${aepId}: missing content for ${fromEd.name} or ${toEd.name}`,
   );
 }
 
-if (fromEd.name === toEd.name) {
-  throw new Error("Cannot compare an edition with itself");
-}
-
-// Fetch content from both editions
-const fromContent = await getAEPContent(aepId!, fromEd);
-const toContent = await getAEPContent(aepId!, toEd);
-
-if (!fromContent) {
-  throw new Error(`AEP ${aepId} not found in edition ${fromEd.name}`);
-}
-
-if (!toContent) {
-  throw new Error(`AEP ${aepId} not found in edition ${toEd.name}`);
-}
-
-// Compute diff
+// Compute default diff at build time
 const diffLines = computeDiff(fromContent.body, toContent.body);
 
 // Get AEP title from frontmatter
-const aepTitle =
-  toContent.frontmatter.title || fromContent.frontmatter.title || `AEP-${aepId}`;
+const aepTitle = toContent.title || fromContent.title || `AEP-${aepId}`;
+
+// Safely serialize JSON for embedding inside a <script> tag
+const serializedDiffData = JSON.stringify({
+  aepId,
+  defaultFrom: fromEd.name,
+  defaultTo: toEd.name,
+  editions: editionData,
+}).replace(/</g, "\\u003c");
 ---
 
 <StarlightPage
@@ -91,7 +97,7 @@ const aepTitle =
   }}
   headings={[]}
 >
-  <div class="diff-page">
+  <div class="diff-page not-content" data-aep-id={aepId}>
     <div class="diff-page-header">
       <h1>
         {aepTitle}
@@ -99,39 +105,47 @@ const aepTitle =
       </h1>
       <p class="diff-description">
         Comparing editions:
-        <strong>{fromEd.name}</strong> → <strong>{toEd.name}</strong>
+        <strong id="diff-from-name">{fromEd.name}</strong> →
+        <strong id="diff-to-name">{toEd.name}</strong>
       </p>
 
       {
-        availableEditions.length > 2 && (
+        availableEditions.length >= 2 && (
           <div class="edition-selector">
             <label>
               Compare:
-              <select
-                id="from-edition"
-                value={fromEd.name}
-              >
+              <select id="from-edition">
                 {availableEditions.map((edition) => (
-                  <option value={edition.name}>{edition.name}</option>
+                  <option
+                    value={edition.name}
+                    selected={edition.name === fromEd.name}
+                  >
+                    {edition.name}
+                  </option>
                 ))}
               </select>
             </label>
             <span class="arrow">→</span>
             <label>
               To:
-              <select
-                id="to-edition"
-                value={toEd.name}
-              >
+              <select id="to-edition">
                 {availableEditions.map((edition) => (
-                  <option value={edition.name}>{edition.name}</option>
+                  <option
+                    value={edition.name}
+                    selected={edition.name === toEd.name}
+                  >
+                    {edition.name}
+                  </option>
                 ))}
               </select>
             </label>
-            <button id="update-diff">Update Diff</button>
+            <button id="update-diff" type="button">
+              Update Diff
+            </button>
           </div>
         )
       }
+      <p id="diff-error" class="diff-error" hidden></p>
     </div>
 
     <DiffViewer
@@ -142,14 +156,28 @@ const aepTitle =
     />
 
     <div class="diff-actions">
-      <a href={`/${toEd.folder === "." ? "" : toEd.folder + "/"}${aepId}`} class="button">
+      <a
+        id="view-to-link"
+        href={`/${toEd.folder === "." ? "" : toEd.folder + "/"}${aepId}`}
+        class="button"
+      >
         View {toEd.name}
       </a>
-      <a href={`/${fromEd.folder === "." ? "" : fromEd.folder + "/"}${aepId}`} class="button secondary">
+      <a
+        id="view-from-link"
+        href={`/${fromEd.folder === "." ? "" : fromEd.folder + "/"}${aepId}`}
+        class="button secondary"
+      >
         View {fromEd.name}
       </a>
     </div>
   </div>
+
+  <script
+    type="application/json"
+    id="aep-diff-data"
+    set:html={serializedDiffData}
+  />
 </StarlightPage>
 
 <style>
@@ -179,6 +207,7 @@ const aepTitle =
 
   .edition-selector {
     display: flex;
+    flex-wrap: wrap;
     gap: 1rem;
     align-items: center;
     padding: 1rem;
@@ -219,6 +248,16 @@ const aepTitle =
     background: var(--sl-color-accent-high);
   }
 
+  .diff-error {
+    color: #cb2431;
+    font-size: 0.875rem;
+    margin-top: 0.5rem;
+  }
+
+  :root[data-theme="dark"] .diff-error {
+    color: #f85149;
+  }
+
   .diff-actions {
     margin-top: 2rem;
     display: flex;
@@ -251,17 +290,193 @@ const aepTitle =
 </style>
 
 <script>
-  // Handle edition selector updates
-  const updateButton = document.getElementById("update-diff");
-  const fromSelect = document.getElementById("from-edition") as HTMLSelectElement;
-  const toSelect = document.getElementById("to-edition") as HTMLSelectElement;
+  import { computeDiff, getDiffSummary } from "../../utils/diff";
+  import { highlightMarkdownLine } from "../../utils/highlight";
 
-  if (updateButton && fromSelect && toSelect) {
-    updateButton.addEventListener("click", () => {
-      const aepId = window.location.pathname.split("/").pop();
-      const from = fromSelect.value;
-      const to = toSelect.value;
-      window.location.href = `/diff/${aepId}?from=${from}&to=${to}`;
+  interface EditionEntry {
+    name: string;
+    folder: string;
+    title: string;
+    body: string;
+  }
+
+  interface EmbeddedDiffData {
+    aepId: string;
+    defaultFrom: string;
+    defaultTo: string;
+    editions: Record<string, EditionEntry>;
+  }
+
+  const dataEl = document.getElementById("aep-diff-data");
+  const updateButton = document.getElementById("update-diff");
+  const fromSelect = document.getElementById(
+    "from-edition",
+  ) as HTMLSelectElement | null;
+  const toSelect = document.getElementById(
+    "to-edition",
+  ) as HTMLSelectElement | null;
+  const errorEl = document.getElementById("diff-error");
+
+  if (dataEl?.textContent) {
+    const data: EmbeddedDiffData = JSON.parse(dataEl.textContent);
+
+    const renderDiff = (fromName: string, toName: string) => {
+      const fromEd = data.editions[fromName];
+      const toEd = data.editions[toName];
+
+      if (!fromEd || !toEd) {
+        if (errorEl) {
+          errorEl.textContent = "Selected edition is not available for this AEP.";
+          errorEl.hidden = false;
+        }
+        return false;
+      }
+
+      if (fromName === toName) {
+        if (errorEl) {
+          errorEl.textContent =
+            "Please select two different editions to compare.";
+          errorEl.hidden = false;
+        }
+        return false;
+      }
+
+      if (errorEl) {
+        errorEl.hidden = true;
+        errorEl.textContent = "";
+      }
+
+      const diffLines = computeDiff(fromEd.body, toEd.body);
+      const stats = getDiffSummary(diffLines);
+
+      const fromNameEl = document.getElementById("diff-from-name");
+      const toNameEl = document.getElementById("diff-to-name");
+      if (fromNameEl) fromNameEl.textContent = fromEd.name;
+      if (toNameEl) toNameEl.textContent = toEd.name;
+
+      if (fromSelect) fromSelect.value = fromEd.name;
+      if (toSelect) toSelect.value = toEd.name;
+
+      const viewer = document.querySelector("[data-diff-viewer]");
+      if (viewer) {
+        const addEl = viewer.querySelector("[data-diff-additions]");
+        const delEl = viewer.querySelector("[data-diff-deletions]");
+        const oldLabelEl = viewer.querySelector("[data-diff-old-label]");
+        const newLabelEl = viewer.querySelector("[data-diff-new-label]");
+        const oldHeaderEl = viewer.querySelector("[data-diff-old-header]");
+        const newHeaderEl = viewer.querySelector("[data-diff-new-header]");
+        const rowsEl = viewer.querySelector("[data-diff-rows]");
+
+        if (addEl) addEl.textContent = `+${stats.additions}`;
+        if (delEl) delEl.textContent = `-${stats.deletions}`;
+        if (oldLabelEl) oldLabelEl.textContent = fromEd.name;
+        if (newLabelEl) newLabelEl.textContent = toEd.name;
+        if (oldHeaderEl) oldHeaderEl.textContent = fromEd.name;
+        if (newHeaderEl) newHeaderEl.textContent = toEd.name;
+
+        if (rowsEl) {
+          const fragment = document.createDocumentFragment();
+          for (const line of diffLines) {
+            const row = document.createElement("div");
+            row.className = "diff-row";
+
+            const leftClass = line.type === "added" ? "empty" : line.type;
+            const rightClass = line.type === "removed" ? "empty" : line.type;
+
+            const oldCell = document.createElement("div");
+            oldCell.className = `diff-cell old-cell ${leftClass}`;
+            if (line.oldLineNum !== undefined) {
+              oldCell.dataset.lineNum = String(line.oldLineNum);
+            }
+            const oldNum = document.createElement("span");
+            oldNum.className = "line-number";
+            oldNum.textContent =
+              line.oldLineNum !== undefined ? String(line.oldLineNum) : "";
+            const oldContent = document.createElement("span");
+            oldContent.className = "line-content";
+            oldContent.innerHTML =
+              line.type !== "added"
+                ? highlightMarkdownLine(line.oldContent ?? "")
+                : "";
+            oldCell.append(oldNum, oldContent);
+
+            const newCell = document.createElement("div");
+            newCell.className = `diff-cell new-cell ${rightClass}`;
+            if (line.newLineNum !== undefined) {
+              newCell.dataset.lineNum = String(line.newLineNum);
+            }
+            const newNum = document.createElement("span");
+            newNum.className = "line-number";
+            newNum.textContent =
+              line.newLineNum !== undefined ? String(line.newLineNum) : "";
+            const newContent = document.createElement("span");
+            newContent.className = "line-content";
+            newContent.innerHTML =
+              line.type !== "removed"
+                ? highlightMarkdownLine(line.newContent ?? "")
+                : "";
+            newCell.append(newNum, newContent);
+
+            row.append(oldCell, newCell);
+            fragment.appendChild(row);
+          }
+          rowsEl.replaceChildren(fragment);
+        }
+      }
+
+      const viewToLink = document.getElementById(
+        "view-to-link",
+      ) as HTMLAnchorElement | null;
+      const viewFromLink = document.getElementById(
+        "view-from-link",
+      ) as HTMLAnchorElement | null;
+
+      if (viewToLink) {
+        viewToLink.href = `/${toEd.folder === "." ? "" : toEd.folder + "/"}${data.aepId}`;
+        viewToLink.textContent = `View ${toEd.name}`;
+      }
+      if (viewFromLink) {
+        viewFromLink.href = `/${fromEd.folder === "." ? "" : fromEd.folder + "/"}${data.aepId}`;
+        viewFromLink.textContent = `View ${fromEd.name}`;
+      }
+
+      return true;
+    };
+
+    const applyQueryParams = () => {
+      const params = new URLSearchParams(window.location.search);
+      const fromParam = params.get("from") || data.defaultFrom;
+      const toParam = params.get("to") || data.defaultTo;
+      if (fromParam !== data.defaultFrom || toParam !== data.defaultTo) {
+        renderDiff(fromParam, toParam);
+      } else if (fromSelect && toSelect) {
+        fromSelect.value = data.defaultFrom;
+        toSelect.value = data.defaultTo;
+      }
+    };
+
+    applyQueryParams();
+
+    if (updateButton && fromSelect && toSelect) {
+      updateButton.addEventListener("click", () => {
+        const aepId =
+          window.location.pathname.split("/").filter(Boolean).pop() ||
+          data.aepId;
+        const from = fromSelect.value;
+        const to = toSelect.value;
+
+        if (renderDiff(from, to)) {
+          const nextUrl = `/diff/${aepId}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+          window.history.pushState({ from, to }, "", nextUrl);
+        }
+      });
+    }
+
+    window.addEventListener("popstate", () => {
+      const params = new URLSearchParams(window.location.search);
+      const fromParam = params.get("from") || data.defaultFrom;
+      const toParam = params.get("to") || data.defaultTo;
+      renderDiff(fromParam, toParam);
     });
   }
 </script>

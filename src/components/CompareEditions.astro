@@ -4,20 +4,23 @@
  */
 import { Icon } from '@astrojs/starlight/components'
 import editionsConfig from '../../aep-editions.json'
-import { getEditionFromPath, isVersionedPage } from '../utils/versions'
-
-const currentEdition = getEditionFromPath(editionsConfig, Astro.url.pathname)
-const showCompareButton = isVersionedPage(Astro.url.pathname)
+import { getAEPEditions } from '../utils/aep-content'
+import { isVersionedPage } from '../utils/versions'
 
 // Extract AEP ID from path
 const pathSegments = Astro.url.pathname.split('/').filter(Boolean)
-const aepId = pathSegments[pathSegments.length - 1]
+const aepId = pathSegments[pathSegments.length - 1] ?? ''
+const isAEPPage = /^\d+$/.test(aepId)
 
-// Only show if we have multiple editions
-const hasMultipleEditions = editionsConfig.editions.length > 1
+// Only show on numeric AEP pages that exist in at least two editions
+const availableEditions =
+  isVersionedPage(Astro.url.pathname) && isAEPPage
+    ? await getAEPEditions(aepId, editionsConfig.editions)
+    : []
+const showCompareButton = availableEditions.length >= 2
 ---
 
-{showCompareButton && hasMultipleEditions && (
+{showCompareButton && (
   <div class="compare-editions">
     <a href={`/diff/${aepId}`} class="compare-button" title="Compare editions">
       <Icon name="github" class="icon" />

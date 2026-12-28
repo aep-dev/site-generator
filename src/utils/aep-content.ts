@@ -5,7 +5,7 @@
 import fs from "fs";
 import path from "path";
 
-interface Edition {
+export interface Edition {
   name: string;
   folder: string;
 }
@@ -16,6 +16,16 @@ export interface AEPContent {
   body: string;
 }
 
+function getEditionDir(
+  edition: Edition,
+  basePath: string = process.cwd(),
+): string {
+  if (edition.folder === ".") {
+    return path.join(basePath, "src", "content", "docs");
+  }
+  return path.join(basePath, "src", "content", "docs", edition.folder);
+}
+
 /**
  * Fetches the raw MDX content for an AEP from a specific edition.
  */
@@ -23,25 +33,12 @@ export async function getAEPContent(
   aepId: string,
   edition: Edition,
 ): Promise<AEPContent | null> {
-  try {
-    // Determine the file path based on edition
-    const basePath = process.cwd();
-    let filePath: string;
+  if (!/^\d+$/.test(aepId)) {
+    return null;
+  }
 
-    if (edition.folder === ".") {
-      // Latest edition - files are in root of docs
-      filePath = path.join(basePath, "src", "content", "docs", `${aepId}.mdx`);
-    } else {
-      // Non-latest edition - files are in edition subfolder
-      filePath = path.join(
-        basePath,
-        "src",
-        "content",
-        "docs",
-        edition.folder,
-        `${aepId}.mdx`,
-      );
-    }
+  try {
+    const filePath = path.join(getEditionDir(edition), `${aepId}.mdx`);
 
     // Check if file exists
     if (!fs.existsSync(filePath)) {
@@ -113,8 +110,11 @@ export async function aepExistsInEdition(
   aepId: string,
   edition: Edition,
 ): Promise<boolean> {
-  const content = await getAEPContent(aepId, edition);
-  return content !== null;
+  if (!/^\d+$/.test(aepId)) {
+    return false;
+  }
+  const filePath = path.join(getEditionDir(edition), `${aepId}.mdx`);
+  return fs.existsSync(filePath);
 }
 
 /**
@@ -133,4 +133,31 @@ export async function getAEPEditions(
   }
 
   return availableEditions;
+}
+
+/**
+ * Returns all numeric AEP IDs that exist in at least two editions.
+ */
+export async function getAllComparableAEPIds(
+  allEditions: Edition[],
+): Promise<string[]> {
+  const editionCounts = new Map<string, number>();
+
+  for (const edition of allEditions) {
+    const dir = getEditionDir(edition);
+    if (!fs.existsSync(dir)) continue;
+
+    for (const entry of fs.readdirSync(dir)) {
+      const match = entry.match(/^(\d+)\.mdx$/);
+      if (match) {
+        const aepId = match[1];
+        editionCounts.set(aepId, (editionCounts.get(aepId) ?? 0) + 1);
+      }
+    }
+  }
+
+  return Array.from(editionCounts.entries())
+    .filter(([, count]) => count >= 2)
+    .map(([aepId]) => aepId)
+    .sort((a, b) => Number(a) - Number(b));
 }

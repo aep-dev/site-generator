@@ -1,5 +1,6 @@
 ---
 import editionsConfig from '../../aep-editions.json'
+import { aepExistsInEdition } from '../utils/aep-content'
 import { getEditionFromPath, getVersionedPath, isLatestEdition } from '../utils/versions'
 
 const currentEdition = getEditionFromPath(editionsConfig, Astro.url.pathname)
@@ -10,22 +11,25 @@ const latestUrl = latestEdition ? getVersionedPath(editionsConfig, Astro.url.pat
 
 // Extract AEP ID from path for diff link
 const pathSegments = Astro.url.pathname.split('/').filter(Boolean)
-const aepId = pathSegments[pathSegments.length - 1]
+const aepId = pathSegments[pathSegments.length - 1] ?? ''
 const isAEPPage = /^\d+$/.test(aepId)
+const hasDiffAvailable =
+  isAEPPage &&
+  Boolean(currentEdition) &&
+  Boolean(latestEdition) &&
+  (await aepExistsInEdition(aepId, latestEdition!))
 ---
 
 {
-  isOlderVersion && (
+  isOlderVersion && currentEdition && (
     <div>
       You are viewing {currentEdition.name}.
-      {isAEPPage && latestEdition && (
+      {hasDiffAvailable && latestEdition && (
         <>
-          <a href={`/diff/${aepId}?from=${currentEdition?.name}&to=${latestEdition.name}`}>
-            See what changed
-          </a> or <a href={latestUrl}>view {latestEdition.name}</a>.
+          <a href={`/diff/${aepId}?from=${encodeURIComponent(currentEdition.name)}&to=${encodeURIComponent(latestEdition.name)}`}>See what changed</a> or <a href={latestUrl}>view {latestEdition.name}</a>.
         </>
       )}
-      {!isAEPPage && latestUrl && (
+      {!hasDiffAvailable && latestUrl && (
         <>
           <a href={latestUrl}>View latest edition</a>.
         </>
