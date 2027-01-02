@@ -1,0 +1,178 @@
+---
+import aepLogo from "../../assets/aep.svg";
+---
+
+<section class="aep-hero not-content">
+  <div class="aep-wrap aep-hero-grid">
+    <div class="aep-hero-copy">
+      <h1>
+        Hard-won API design.<br />Batteries-included clients.
+      </h1>
+      <p class="aep-lead">
+        Decades of REST and gRPC lessons in one open standard—with a shared
+        Terraform provider, CLI, Web UI, MCP server, linters, and SQLite
+        backend.
+      </p>
+      <div class="aep-hero-actions">
+        <a class="aep-btn aep-btn-primary" href="/aep-2026/aep_list"
+          >Explore the spec</a
+        >
+        <a class="aep-btn aep-btn-secondary" href="/tooling-and-ecosystem"
+          >Explore the tooling</a
+        >
+      </div>
+      <div class="aep-hero-links">
+        <a
+          href="https://ui.aep.dev"
+          target="_blank"
+          rel="noopener noreferrer">Try AEP Explorer ↗</a
+        >
+        <span aria-hidden="true">·</span>
+        <a href="/llms.txt">llms.txt</a>
+        <span aria-hidden="true">·</span>
+        <a href="/blog/aep-2026-release/">6-year tooling guarantee (AEP-300)</a>
+      </div>
+    </div>
+
+    <div class="aep-hero-mark">
+      <img src={aepLogo.src} alt="AEP mascot" width="128" height="128" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .aep-hero {
+    background: var(--aep-bg);
+    color: var(--aep-ink);
+    padding: 3.75rem 0 3rem;
+  }
+
+  .aep-wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+
+  .aep-hero-grid {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 3rem;
+    align-items: center;
+  }
+
+  .aep-hero-copy h1 {
+    font-family: var(--aep-font-display);
+    font-size: clamp(2.25rem, 4.2vw, 3.25rem);
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -0.038em;
+    color: var(--aep-ink);
+    margin: 0 0 1.125rem;
+  }
+
+  .aep-lead {
+    font-size: 1.075rem;
+    line-height: 1.62;
+    color: var(--aep-ink-2);
+    max-width: 660px;
+    margin: 0 0 1.75rem;
+  }
+
+  .aep-hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+
+  .aep-btn {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 0.68rem 1.25rem;
+    border-radius: 5px;
+    text-decoration: none;
+    transition: opacity 0.15s ease;
+  }
+
+  .aep-btn:hover {
+    opacity: 0.88;
+  }
+
+  .aep-btn-primary {
+    background: var(--aep-orange);
+    color: var(--aep-orange-ink);
+    font-weight: 700;
+  }
+
+  .aep-btn-secondary {
+    background: var(--aep-gold);
+    color: #151514;
+    font-weight: 700;
+  }
+
+  :global([data-theme="light"]) .aep-btn-secondary {
+    background: #161615;
+    color: #ffffff;
+  }
+
+  .aep-hero-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.65rem;
+    font-size: 0.84rem;
+    color: var(--aep-ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .aep-hero-links a {
+    color: var(--aep-ink-2);
+    text-decoration: underline;
+    text-decoration-color: var(--aep-border-strong);
+    text-underline-offset: 3px;
+  }
+
+  .aep-hero-links a:hover {
+    color: var(--aep-orange);
+    text-decoration-color: currentColor;
+  }
+
+  :global([data-theme="dark"]) .aep-hero-links a:hover {
+    color: var(--aep-gold);
+  }
+
+  .aep-hero-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-right: 0.5rem;
+  }
+
+  .aep-hero-mark img {
+    display: block;
+    width: 128px;
+    height: 128px;
+  }
+
+  @media (max-width: 820px) {
+    .aep-hero {
+      padding: 2.5rem 0 2.25rem;
+    }
+
+    .aep-wrap {
+      padding: 0 1.25rem;
+    }
+
+    .aep-hero-grid {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+
+    .aep-hero-mark {
+      display: none;
+    }
+  }
+</style>
