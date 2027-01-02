@@ -3,3 +3,110 @@
 @import "@astrojs/starlight-tailwind";
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
+
+/* Subtle site-wide typography & warm industrial accent palette */
+:root {
+  --sl-font: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --sl-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --aep-font-display: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+
+  /* Starlight Dark Mode tokens (warm matte graphite + signal orange/ochre) */
+  --sl-color-bg: #151514;
+  --sl-color-bg-nav: #1b1b19;
+  --sl-color-bg-sidebar: #181816;
+  --sl-color-hairline-light: #2b2a26;
+  --sl-color-hairline-shade: #252420;
+  --sl-color-accent-low: #3a1c13;
+  --sl-color-accent: #eb582f;
+  --sl-color-accent-high: #f6c49f;
+
+  /* Homepage semantic tokens (dark) */
+  --aep-bg: #151514;
+  --aep-band: #1b1b19;
+  --aep-surface: #20201d;
+  --aep-code-bg: #10100f;
+  --aep-ink: #f3f2ec;
+  --aep-ink-2: #b5b2a7;
+  --aep-ink-3: #838076;
+  --aep-border: #32312d;
+  --aep-border-strong: #47453f;
+  --aep-orange: #eb582f;
+  --aep-orange-ink: #151514;
+  --aep-gold: #e3d08e;
+  --aep-line-build: #34d399;
+  --aep-line-iac: #f25c30;
+  --aep-line-ai: #e3d08e;
+  --aep-line-dev: #60a5fa;
+  --aep-line-planned: #6e6c64;
+  --aep-node-fill: #10100f;
+  --aep-node-stroke: #f3f2ec;
+  --aep-hub-bg: #22221f;
+  --aep-hub-stroke: #f3f2ec;
+}
+
+:root[data-theme="light"] {
+  /* Starlight Light Mode tokens (warm stone/putty + Braun signal orange) */
+  --sl-color-bg: #f5f4f0;
+  --sl-color-bg-nav: #ffffff;
+  --sl-color-bg-sidebar: #efeee8;
+  --sl-color-hairline-light: #e2dfd7;
+  --sl-color-hairline-shade: #d5d2c8;
+  --sl-color-accent-low: #fae4dc;
+  --sl-color-accent: #d9441e;
+  --sl-color-accent-high: #9e2d10;
+
+  /* Homepage semantic tokens (light) */
+  --aep-bg: #f5f4f0;
+  --aep-band: #eceae3;
+  --aep-surface: #ffffff;
+  --aep-code-bg: #181817;
+  --aep-ink: #161615;
+  --aep-ink-2: #4a4944;
+  --aep-ink-3: #76746c;
+  --aep-border: #d5d2c8;
+  --aep-border-strong: #b8b4a8;
+  --aep-orange: #d9441e;
+  --aep-orange-ink: #ffffff;
+  --aep-gold: #e3d08e;
+  --aep-line-build: #227d4c;
+  --aep-line-iac: #d93829;
+  --aep-line-ai: #6f42c1;
+  --aep-line-dev: #1a5fb4;
+  --aep-line-planned: #8a887e;
+  --aep-node-fill: #ffffff;
+  --aep-node-stroke: #161615;
+  --aep-hub-bg: #161615;
+  --aep-hub-stroke: #161615;
+}
+
+/* Display font subtly applied to Starlight page headings */
+.sl-markdown-content h1,
+.sl-markdown-content h2,
+.content-panel h1#_top {
+  font-family: var(--aep-font-display);
+  letter-spacing: -0.025em;
+}
+
+/* Full-bleed custom layout strictly scoped to the homepage */
+body:has(.aep-home) main {
+  padding-bottom: 0;
+}
+
+body:has(.aep-home) .content-panel {
+  padding: 0;
+  border-top: none;
+}
+
+/* Hide Starlight's auto-generated splash page title block when custom hero renders H1 */
+body:has(.aep-home) .content-panel:has(h1#_top) {
+  display: none;
+}
+
+body:has(.aep-home) .content-panel .sl-container {
+  max-width: 100%;
+  margin-inline: 0;
+}
+
+body:has(.aep-home) .sl-markdown-content {
+  margin-top: 0;
+}

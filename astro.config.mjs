@@ -137,6 +137,9 @@ export default defineConfig({
     astroMermaid(),
     starlight({
       title: "AEP",
+      logo: {
+        src: "./src/assets/aep.svg",
+      },
       customCss: [
         // Path to your Tailwind base styles:
         "./src/styles/global.css",

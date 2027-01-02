@@ -1,0 +1,131 @@
+---
+---
+
+<section class="aep-why not-content" aria-labelledby="why-aep-heading">
+  <div class="aep-wrap">
+    <div class="aep-why-head">
+      <h2 id="why-aep-heading">Why standardize on AEP</h2>
+      <p>
+        Shaped by API engineers from Google, Microsoft, Roblox, IBM, and the
+        IETF, AEP turns decades of production lessons into a spec tooling can
+        rely on.
+      </p>
+    </div>
+
+    <div class="aep-why-grid">
+      <div class="aep-why-col">
+        <h3>Protocol-agnostic</h3>
+        <p>
+          HTTP+JSON (OpenAPI) and gRPC (Protobuf) are both first-class citizens,
+          with parallel guidance, examples, and CI linters.
+        </p>
+      </div>
+
+      <div class="aep-why-col">
+        <h3>One core spec, no forking</h3>
+        <p>
+          Adopt the shared core standard and layer optional organization rules
+          on top instead of maintaining a diverging internal fork.
+        </p>
+      </div>
+
+      <div class="aep-why-col">
+        <h3>Six-year tooling stability</h3>
+        <p>
+          Under <a href="/300">AEP-300</a>, editions ship on a two-year cadence
+          and first-party tools stay compatible across the three latest
+          editions.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .aep-why {
+    background: var(--aep-bg);
+    color: var(--aep-ink);
+    padding: 3rem 0 3.5rem;
+  }
+
+  .aep-wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+
+  .aep-why-head {
+    margin-bottom: 1.75rem;
+    max-width: 680px;
+  }
+
+  .aep-why-head h2 {
+    font-family: var(--aep-font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--aep-ink);
+    margin: 0 0 0.5rem;
+  }
+
+  .aep-why-head p {
+    font-size: 0.94rem;
+    color: var(--aep-ink-2);
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  .aep-why-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2.5rem;
+  }
+
+  .aep-why-col {
+    border-top: 2px solid var(--aep-border-strong);
+    padding-top: 1rem;
+  }
+
+  .aep-why-col h3 {
+    font-family: var(--aep-font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--aep-ink);
+    margin: 0 0 0.45rem;
+  }
+
+  .aep-why-col p {
+    font-size: 0.88rem;
+    color: var(--aep-ink-2);
+    line-height: 1.58;
+    margin: 0;
+  }
+
+  .aep-why-col a {
+    color: var(--aep-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--aep-border-strong);
+    text-underline-offset: 3px;
+  }
+
+  .aep-why-col a:hover {
+    color: var(--aep-orange);
+  }
+
+  :global([data-theme="dark"]) .aep-why-col a:hover {
+    color: var(--aep-gold);
+  }
+
+  @media (max-width: 820px) {
+    .aep-wrap {
+      padding: 0 1.25rem;
+    }
+
+    .aep-why-grid {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+  }
+</style>
